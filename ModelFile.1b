@@ -1,0 +1,5 @@
+FROM qwen2.5-coder:1.5b
+PARAMETER num_ctx    2048
+PARAMETER num_thread 10
+PARAMETER temperature 0.1
+PARAMETER num_batch  512
