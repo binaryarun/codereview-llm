@@ -1,5 +1,4 @@
-from sqlalchemy import Column, String, Integer, Text, ForeignKey, DateTime
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Column, String, Integer, Text, ForeignKey, DateTime, Uuid
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from api.database import Base
@@ -8,7 +7,7 @@ import uuid
 class ReviewJob(Base):
     __tablename__ = "review_jobs"
 
-    id           = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id           = Column(Uuid, primary_key=True, default=uuid.uuid4)
     status       = Column(String(20), default="pending", nullable=False)
     diff_hash    = Column(String(64), index=True)
     file_path    = Column(String(500))
@@ -23,8 +22,8 @@ class ReviewJob(Base):
 class ReviewResult(Base):
     __tablename__ = "review_results"
 
-    id         = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    job_id     = Column(UUID(as_uuid=True), ForeignKey("review_jobs.id"), nullable=False, index=True)
+    id         = Column(Uuid, primary_key=True, default=uuid.uuid4)
+    job_id     = Column(Uuid, ForeignKey("review_jobs.id"), nullable=False, index=True)
     line_start = Column(Integer)
     line_end   = Column(Integer)
     severity   = Column(String(20))   # critical | warning | suggestion | info

@@ -55,8 +55,8 @@ def test_submit_sql_injection_diff():
     assert response.status_code == 202
     data = response.json()
     assert "job_id" in data
-    assert data["status"] == "pending"
-    assert data["results"] == []
+    # "complete" here means the diff_hash cache served an identical prior run
+    assert data["status"] in ("pending", "complete")
     _sql_job_id = data["job_id"]
 
 @pytest.mark.slow
@@ -67,7 +67,7 @@ def test_submit_clean_diff():
     assert response.status_code == 202
     data = response.json()
     assert "job_id" in data
-    assert data["status"] == "pending"
+    assert data["status"] in ("pending", "complete")
     _clean_job_id = data["job_id"]
 
 @pytest.mark.slow
@@ -89,7 +89,7 @@ def test_fetch_valid_job_id():
     assert response.status_code == 200
     data = response.json()
     assert data["job_id"] == _sql_job_id
-    assert data["status"] in ("pending", "processing", "complete")
+    assert data["status"] in ("pending", "complete") or data["status"].startswith("processing")
 
 
 # ── End to End ─────────────────────────────────────────────────────────────────
@@ -101,7 +101,7 @@ def test_sql_injection_detected():
 
     assert result["status"] == "complete", f"Job failed: {result}"
     assert result["completed_at"] is not None
-    assert result["duration_ms"] > 0
+    assert result["duration_ms"] >= 0  # 0 if served from the diff_hash cache
     assert len(result["results"]) > 0
 
     severities = [r["severity"] for r in result["results"]]

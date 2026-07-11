@@ -501,5 +501,47 @@ Bitbucket sees a 202 and considers the delivery successful. The actual review ru
 
 ---
 
-*Stack: FastAPI · Celery · Redis · PostgreSQL · Ollama · Nginx · Next.js*  
-*Model: qwen2.5-coder:7b-instruct-q4_K_M · Hardware: 32GB RAM · 8 cores · CPU only*
+*Stack: FastAPI · SQLite · Ollama (in-process async job queue, no Celery/Redis)*
+*Model: macbook-3.5:35b (Qwen3.5 35B, MLX) · Apple Silicon · thinking disabled per-request*
+
+---
+
+## Running Locally
+
+### Start the server
+
+```bash
+python start_server.py
+# or
+uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+There is no separate worker process — review jobs run on an in-process
+asyncio queue started in the FastAPI app's lifespan, strictly serialized
+since the local Ollama instance can only usefully handle one request at a
+time.
+
+### Test with curl
+
+```bash
+# Health check  
+curl http://127.0.0.1:8000/health
+
+# Submit a review — returns job_id immediately (202 Accepted)
+curl -X POST http://127.0.0.1:8000/review \
+  -H "Content-Type: application/json" \
+  -d '{
+    "diff": "diff --git a/foo.py b/foo.py\n--- a/foo.py\n+++ b/foo.py\n@@ -1,3 +1,4 @@\n+import os\n password = \"hardcoded123\"\n",
+    "file_path": "foo.py"
+  }'
+
+# Poll for results — replace <job_id> with the UUID from above
+curl http://127.0.0.1:8000/review/<job_id>
+
+```
+
+The `/review` endpoint is async. It returns `202` with a `job_id` and the
+in-process queue processes the diff in the background. Poll
+`/review/<job_id>` until `status` is `"complete"` to get the findings. If an
+identical diff was already reviewed, the response comes back immediately
+with `cached: true`.

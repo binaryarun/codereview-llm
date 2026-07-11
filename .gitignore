@@ -1,4 +1,7 @@
 .env
+coderev.db
+coderev.db-wal
+coderev.db-shm
 
 **/__pycache__/
 *.egg-info/

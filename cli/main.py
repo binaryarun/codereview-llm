@@ -8,7 +8,6 @@ import os
 load_dotenv()
 
 API_URL = os.getenv("API_URL", "http://localhost:8000")
-API_KEY = os.getenv("API_KEY", "dev-key-change-me")
 
 MAX_TOKENS = 8000  # safe limit for 16GB RAM CPU-only
 
@@ -22,17 +21,12 @@ RESET = "\033[0m"
 BOLD  = "\033[1m"
 
 
-def get_headers() -> dict:
-    return {"X-API-Key": API_KEY}
-
-
 def poll_job(job_id: str, timeout: int = 1800) -> dict:
     start = time.time()
     last_result_count = 0
 
     while time.time() - start < timeout:
-        response = httpx.get(f"{BASE_URL}/review/{job_id}",
-                             headers=get_headers())
+        response = httpx.get(f"{API_URL}/review/{job_id}")
         data = response.json()
 
         current_results = data.get("results", [])
@@ -99,8 +93,8 @@ def cli():
 @cli.command()
 @click.option("--file", "filepath", default=None,
               help="Review a specific file instead of stdin")
-@click.option("--wait", is_flag=True, default=True,
-              help="Wait for review to complete")
+@click.option("--wait/--no-wait", default=True,
+              help="Wait for review to complete (default) or return immediately")
 @click.option("--lines", default=None,
               help="Line range to review e.g. 1,100")
 def review(filepath, wait, lines):
@@ -152,7 +146,6 @@ def review(filepath, wait, lines):
         response = httpx.post(
             f"{API_URL}/review",
             json={"diff": diff, "file_path": filepath},
-            headers=get_headers(),
         )
         response.raise_for_status()
     except httpx.ConnectError:
@@ -196,8 +189,7 @@ def review(filepath, wait, lines):
 def status(job_id):
     """Check the status of a review job."""
     try:
-        response = httpx.get(f"{API_URL}/review/{job_id}",
-                             headers=get_headers())
+        response = httpx.get(f"{API_URL}/review/{job_id}")
         response.raise_for_status()
     except httpx.ConnectError:
         click.echo(f"Cannot connect to API at {API_URL}")

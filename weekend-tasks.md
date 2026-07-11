@@ -28,15 +28,15 @@
 **Morning — Ollama and project setup (4 hours)**
 
 Ollama setup — 30 min
-- [ ] Install Ollama
+- [*] Install Ollama
   ```bash
   curl -fsSL https://ollama.com/install.sh | sh
   ```
-- [ ] Pull the model
+- [*] Pull the model
   ```bash
   ollama pull qwen2.5-coder:7b-instruct-q4_K_M
   ```
-- [ ] Create the Modelfile
+- [*] Create the Modelfile
   ```
   FROM qwen2.5-coder:7b-instruct-q4_K_M
   PARAMETER num_ctx    4096
@@ -44,11 +44,11 @@ Ollama setup — 30 min
   PARAMETER temperature 0.1
   PARAMETER num_batch  512
   ```
-- [ ] Build the custom model
+- [*] Build the custom model
   ```bash
   ollama create fast-reviewer -f Modelfile
   ```
-- [ ] Verify it responds
+- [*] Verify it responds
   ```bash
   ollama run fast-reviewer "review this: def add(a,b): return a+b"
   ```
@@ -67,7 +67,7 @@ Ollama setup — 30 min
   ```
 
 Project scaffold — 30 min
-- [ ] Create project structure
+- [*] Create project structure
   ```
   coderev/
   ├── api/
@@ -80,45 +80,54 @@ Project scaffold — 30 min
   ├── Modelfile
   └── requirements.txt
   ```
-- [ ] Install dependencies
+- [*] Install dependencies
   ```
   fastapi uvicorn celery redis psycopg2-binary
   pydantic sqlalchemy httpx click python-dotenv
   ```
 
 Database and Redis — 50 min
-[Database and Alembic Setup](database-redis-alembic-setup.md)
+~~[Database and Alembic Setup](database-redis-alembic-setup.md)~~
 
+> **Rebuild note:** Celery/Redis/PostgreSQL/Alembic were dropped after the
+> first working build — a single-request-at-a-time local Ollama instance
+> doesn't benefit from a distributed queue, and the extra processes made
+> failures (dead imports, worker concurrency contention) hard to diagnose.
+> Replaced with a single in-process `asyncio.Queue` (`workers/queue.py`,
+> strictly serialized — one job at a time, matching Ollama's real
+> concurrency) and SQLite (`api/database.py`, `Base.metadata.create_all()`
+> at startup, no migrations). See `code-review-tool-mvp.md`'s "Running
+> Locally" section for the current setup.
 
 FastAPI endpoints — 1 hour
-- [ ] Create `GET /health` — returns 200
-- [ ] Create `POST /review` — accepts diff string, inserts job row, returns `job_id` and `pending` status immediately
-- [ ] Create `GET /review/{job_id}` — queries PostgreSQL, returns status and results
-- [ ] Test both endpoints with curl
+- [*] Create `GET /health` — returns 200
+- [*] Create `POST /review` — accepts diff string, inserts job row, returns `job_id` and `pending` status immediately
+- [*] Create `GET /review/{job_id}` — queries the DB, returns status and results
+- [*] Test both endpoints with curl
 
 **Afternoon — Worker pipeline (4 hours)**
 
-Celery worker skeleton — 30 min
-- [ ] Set up Celery with Redis as broker
-- [ ] Create worker task — receives `job_id`, updates status to `processing`
-- [ ] Test: submit a job, confirm Celery picks it up and status updates in PostgreSQL
+In-process review queue (was: Celery worker skeleton) — 30 min
+- [*] Set up an in-process `asyncio.Queue` + single consumer task, started in FastAPI's lifespan
+- [*] Create the review pipeline function — receives `job_id`, updates status to `processing`
+- [*] Test: submit a job, confirm the queue picks it up and status updates in the DB
 
 Diff chunker — 45 min
-- [ ] Write the chunker function
-- [ ] Test chunker on a multi-file diff
+- [*] Write the chunker function
+- [*] Test chunker on a multi-file diff
 
 Ollama integration — 45 min
-- [ ] Write the system prompt
-- [ ] Wire Ollama call into the worker
+- [*] Write the system prompt
+- [*] Wire Ollama call into the worker
   
 Response parser — 1 hour
-- [ ] Write the parser with Pydantic validation and safe fallback
-- [ ] Write results to `review_results`, update job to `complete`
+- [*] Write the parser with Pydantic validation and safe fallback
+- [*] Write results to `review_results`, update job to `complete`
 
 Smoke test — 30 min
-- [ ] Submit a real diff through the full pipeline
-- [ ] Confirm job moves `pending → processing → complete`
-- [ ] Confirm `GET /review/{job_id}` returns structured results
+- [*] Submit a real diff through the full pipeline
+- [*] Confirm job moves `pending → processing → complete`
+- [*] Confirm `GET /review/{job_id}` returns structured results
 
 ---
 
@@ -127,14 +136,14 @@ Smoke test — 30 min
 **Morning — CLI (4 hours)**
 
 CLI build — 1.5 hours
-- [ ] Create CLI entry point with Click
+- [*] Create CLI entry point with Click
   ```bash
   coderev review --wait          # submits diff from stdin, polls until done
   coderev review --file auth.py  # submits a specific file
   coderev status <job_id>        # check job status manually
   ```
-- [ ] Implement `--wait` polling loop — polls every 3 seconds, times out after 5 minutes
-- [ ] Format CLI output by severity
+- [*] Implement `--wait` polling loop — polls every 3 seconds, times out after 5 minutes
+- [*] Format CLI output by severity
   ```
   [CRITICAL] Line 34 — SQL injection risk
              Suggestion: use parameterised queries
@@ -146,10 +155,10 @@ CLI build — 1.5 hours
 - [ ] Test: `echo "def foo(): pass" | coderev review --wait`
 
 Quality testing on real code — 1 hour
-- [ ] Test on a small function with a known bug — does it catch it?
-- [ ] Test on a clean function — does it produce false positives?
-- [ ] Test on a multi-file diff — does chunking split at correct boundaries?
-- [ ] Test on an empty diff — does it handle gracefully without crashing?
+- [*] Test on a small function with a known bug — does it catch it?
+- [*] Test on a clean function — does it produce false positives?
+- [*] Test on a multi-file diff — does chunking split at correct boundaries?
+- [*] Test on an empty diff — does it handle gracefully without crashing?
 - [ ] Test on a very large file — does the chunker split without errors?
 
 Fix issues — 1 hour
@@ -620,5 +629,5 @@ Documentation — 1 hour
 
 ---
 
-*Stack: FastAPI · Celery · Redis · PostgreSQL · Ollama · Nginx · Next.js*  
-*Model: qwen2.5-coder:7b-instruct-q4_K_M · Hardware: 32GB RAM · 8 cores · CPU only*
+*Stack: FastAPI · SQLite · Ollama (in-process async job queue) · Nginx · Next.js (planned)*
+*Model: macbook-3.5:35b (Qwen3.5 35B, MLX) · Apple Silicon*

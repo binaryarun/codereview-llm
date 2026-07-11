@@ -1,0 +1,5 @@
+FROM qwen3:30b-a3b-q4_K_M
+PARAMETER num_ctx    4096
+PARAMETER num_thread 8
+PARAMETER temperature 0.1
+PARAMETER num_batch  512

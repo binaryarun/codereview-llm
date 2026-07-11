@@ -46,3 +46,28 @@ def test_multi_file():
     assert len(result) == 2
     assert result[0].filename == "auth.py"
     assert result[1].filename == "utils.py"
+
+def test_moderate_multi_file_diff_stays_one_chunk_per_file():
+    # Regression test: with the old max_tokens=300 default, a diff like this
+    # (several files, ~600-900 estimated tokens each) fragmented into ~14
+    # tiny sub-chunks. With the new max_tokens=5000 default, each file
+    # should fit comfortably in a single chunk — no sub-splitting.
+    files = ["auth.py", "utils.py", "models.py"]
+    diff_parts = []
+    for name in files:
+        # ~700 estimated tokens per file body (estimate_tokens is len//4)
+        body_line = "+    x = do_something_with(a, b, c)  # padding line to inflate size\n"
+        body = body_line * 40
+        diff_parts.append(
+            f"diff --git a/{name} b/{name}\n"
+            f"index 1234567..abcdefg 100644\n"
+            f"--- a/{name}\n"
+            f"+++ b/{name}\n"
+            f"@@ -1,3 +1,{3 + 40} @@\n"
+            f"{body}"
+        )
+    diff = "\n".join(diff_parts)
+
+    result = chunk_diff(diff)
+    assert len(result) == len(files), "Each file should be exactly one chunk, not split further"
+    assert [c.filename for c in result] == files

@@ -5,7 +5,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
-MODEL_NAME = os.getenv("OLLAMA_MODEL", "fast-reviewer")
+MODEL_NAME = os.getenv("OLLAMA_MODEL", "macbook-3.5:35b")
+OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "8192"))
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "30m")
 
 SYSTEM_PROMPT = SYSTEM_PROMPT = """
 You are a strict code reviewer. Your job is to find problems.
@@ -41,14 +43,6 @@ _TIMEOUT = httpx.Timeout(
     pool=10.0,
 )
 
-_UNLOAD_TIMEOUT = httpx.Timeout(
-    connect=5.0,
-    read=30.0,
-    write=5.0,
-    pool=5.0,
-)
-
-
 def call_ollama(diff_chunk: str) -> str:
     """
     Send a diff chunk to Ollama and return the raw response string.
@@ -64,27 +58,10 @@ def call_ollama(diff_chunk: str) -> str:
                     {"role": "user", "content": diff_chunk},
                 ],
                 "stream": False,
+                "think": False,
+                "options": {"num_ctx": OLLAMA_NUM_CTX},
+                "keep_alive": OLLAMA_KEEP_ALIVE,
             },
         )
         response.raise_for_status()
         return response.json()["message"]["content"]
-
-
-def unload_model() -> None:
-    """
-    Force Ollama to unload the model after each chunk.
-    Clears runner state so the next chunk starts fresh.
-    keep_alive: 0 tells Ollama to unload immediately.
-    """
-    try:
-        with httpx.Client(timeout=_UNLOAD_TIMEOUT) as client:
-            client.post(
-                f"{OLLAMA_URL}/api/chat",
-                json={
-                    "model": MODEL_NAME,
-                    "messages": [],
-                    "keep_alive": 0,
-                },
-            )
-    except Exception:
-        pass  # do not crash if unload fails

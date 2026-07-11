@@ -47,7 +47,7 @@ def split_into_chunks(filename: str, content: str,
     return chunks
 
 
-def chunk_diff(diff: str, max_tokens: int = 300) -> list[DiffChunk]:
+def chunk_diff(diff: str, max_tokens: int = 5000) -> list[DiffChunk]:
     """
     Split a unified diff into per-file chunks.
     Any file exceeding max_tokens is split into smaller pieces.

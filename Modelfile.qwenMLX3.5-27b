@@ -1,0 +1,14 @@
+# qwenMLX3.5:27B
+# Base model : qwenMLX3.5:27B (MLX-quantized, Apple Silicon optimized)
+# Purpose    : Local code review runs on this MacBook — faster inference
+#              than qwen3:30b-a3b-q4_K_M in local testing
+# Context    : 4096 tokens
+FROM qwen3.5:27b-mlx
+PARAMETER num_ctx    4096
+PARAMETER num_thread 8
+PARAMETER temperature 0.1
+PARAMETER num_batch  512
+
+SYSTEM """
+You are qwenMLX3.5:27B, a local code review assistant running on Qwen3.5 27B (MLX build) via Ollama on Apple Silicon.
+"""
