@@ -99,6 +99,8 @@ Database and Redis — 50 min
 > at startup, no migrations). See `code-review-tool-mvp.md`'s "Running
 > Locally" section for the current setup.
 
+- [*] Remove Celery/Redis/PostgreSQL/Alembic, replace with in-process `asyncio.Queue` + SQLite for faster, simpler local review responses
+
 FastAPI endpoints — 1 hour
 - [*] Create `GET /health` — returns 200
 - [*] Create `POST /review` — accepts diff string, inserts job row, returns `job_id` and `pending` status immediately
@@ -607,6 +609,7 @@ Documentation — 1 hour
 
 ## Post-launch Improvements
 
+- [ ] **Experiment: `think: true` vs `think: false`** — `workers/ollama_client.py` currently calls Ollama with `"think": False` for speed, which skips the model's extended reasoning and likely misses deeper/non-obvious issues. Run the same diffs through both modes, compare finding quality vs response time, decide whether to make it configurable per-request.
 - [ ] **Cache hit rate monitoring** — log hits vs misses, target 30–40% on active repos
 - [ ] **Per-repo rules** — UI to configure what the model focuses on per repository
 - [ ] **Review quality feedback** — thumbs up/down on each finding to track model accuracy
